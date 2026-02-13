@@ -1,210 +1,213 @@
+
 <!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Expense Analytics | Household</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>ExpenseTracker | Aldi Analyse</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
-        .card { background: white; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
-        .badge { padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+        :root {
+            --bg-color: #f4f7f9;
+            --card-bg: #ffffff;
+            --primary-text: #1a1a1a;
+            --secondary-text: #666666;
+            --accent-blue: #007aff;
+            --border-radius: 16px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--primary-text);
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        header {
+            margin-bottom: 24px;
+        }
+
+        h1 { font-size: 24px; margin-bottom: 4px; }
+        .subtitle { color: var(--secondary-text); font-size: 14px; }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .total-amount {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            margin: 8px 0;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 220px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th { text-align: left; color: var(--secondary-text); padding-bottom: 12px; }
+        td { padding: 12px 0; border-top: 1px solid #eee; }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        /* Category Colors */
+        .bg-meat { background: #fee2e2; color: #dc2626; }
+        .bg-dairy { background: #e0f2fe; color: #0284c7; }
+        .bg-veg { background: #dcfce7; color: #16a34a; }
+        .bg-pantry { background: #fef3c7; color: #d97706; }
+        .bg-snacks { background: #f3e8ff; color: #9333ea; }
+        .bg-drinks { background: #e0e7ff; color: #4f46e5; }
+        .bg-nonfood { background: #f1f5f9; color: #475569; }
+
+        .price { text-align: right; font-weight: 600; }
     </style>
 </head>
-<body class="p-4 md:p-8">
-    <div class="max-w-4xl mx-auto">
-        <header class="mb-8">
-            <h1 class="text-2xl font-700 text-slate-800">Haushaltsausgaben</h1>
-            <p class="text-slate-500" id="date-range">Analyse: Aldi Suisse • 21. Jan 2026</p>
-        </header>
+<body>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <div class="card p-6 flex flex-col justify-center border-l-4 border-blue-500">
-                <span class="text-slate-500 text-sm">Gesamtausgaben</span>
-                <span class="text-3xl font-bold text-slate-800" id="total-amount">CHF 0.00</span>
-            </div>
-            <div class="card p-6 flex flex-col justify-center border-l-4 border-emerald-500">
-                <span class="text-slate-500 text-sm">Anzahl Artikel</span>
-                <span class="text-3xl font-bold text-slate-800" id="item-count">0</span>
-            </div>
-        </div>
+<div class="container">
+    <header>
+        <h1>Haushaltsausgaben</h1>
+        <div class="subtitle">Aldi Suisse | 21.01.2026</div>
+        <div class="total-amount">CHF 166.82</div>
+    </header>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <div class="card p-6">
-                <h3 class="text-lg font-semibold mb-4 text-slate-700">Verteilung nach Cluster</h3>
-                <canvas id="doughnutChart"></canvas>
-            </div>
-            <div class="card p-6">
-                <h3 class="text-lg font-semibold mb-4 text-slate-700">Ausgaben pro Kategorie (CHF)</h3>
-                <canvas id="barChart"></canvas>
-            </div>
-        </div>
-
-        <div class="card overflow-hidden">
-            <div class="p-6 border-b border-slate-100">
-                <h3 class="text-lg font-semibold text-slate-700">Kategorien Details</h3>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left">
-                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
-                        <tr>
-                            <th class="px-6 py-4">Kategorie</th>
-                            <th class="px-6 py-4 text-right">Summe</th>
-                            <th class="px-6 py-4 text-right">Anteil</th>
-                        </tr>
-                    </thead>
-                    <tbody id="category-table-body" class="divide-y divide-slate-100">
-                        </tbody>
-                </table>
-            </div>
+    <div class="card">
+        <h3 style="margin-top:0">Verteilung (%)</h3>
+        <div class="chart-container">
+            <canvas id="doughnutChart"></canvas>
         </div>
     </div>
 
-    <script>
-        // Strukturierte Daten für spätere Erweiterbarkeit
-        const data = {
-            receipts: [
-                {
-                    date: "2026-01-21",
-                    store: "Aldi Suisse",
-                    total: 166.82,
-                    currency: "CHF",
-                    clusters: {
-                        "Fleisch & Fisch": [
-                            { name: "Country Beef 80g (2x)", price: 9.98 },
-                            { name: "Forellenfil. 125g", price: 2.95 },
-                            { name: "Poulet Flügel 550g (2x)", price: 7.98 },
-                            { name: "Pouletbrüstli mar.", price: 5.89 },
-                            { name: "Rind Hackfl. light (2x)", price: 17.78 }
-                        ],
-                        "Milch & Käse": [
-                            { name: "Bio Milch 1L", price: 1.85 },
-                            { name: "Cott. Ch. Nature (3x)", price: 5.85 },
-                            { name: "Walliser Bergkäse", price: 5.79 },
-                            { name: "Bio Mozzarella (3x)", price: 4.77 },
-                            { name: "Burrata 125g (2x)", price: 4.98 },
-                            { name: "Skyr 500g", price: 2.64 },
-                            { name: "Bio Jogurt/Vanille (4x)", price: 3.28 },
-                            { name: "Naturejog. 500g (2x)", price: 1.70 }
-                        ],
-                        "Gemüse & Früchte": [
-                            { name: "Suppenwurf. Gemüse", price: 0.99 },
-                            { name: "Paprika scharf/rot", price: 2.08 },
-                            { name: "Cherrytomaten/Kürbis", price: 4.48 },
-                            { name: "Zucchetti / Knoblauch", price: 1.59 },
-                            { name: "Zwiebeln gelb", price: 0.80 },
-                            { name: "Bananen / Heidelbeeren", price: 6.49 },
-                            { name: "Passionsfrucht / Clementinen", price: 4.44 },
-                            { name: "Apfel Braeburn / Erdbeeren", price: 5.18 },
-                            { name: "Avocado 2 Stück (2x)", price: 3.98 }
-                        ],
-                        "Vorrat & Konserven": [
-                            { name: "Bio Mandel/Kokosn.", price: 1.89 },
-                            { name: "Kirschtomaten-Sauc/Passata", price: 4.19 },
-                            { name: "Kidney Bohnen / Kichererbsen", price: 5.55 },
-                            { name: "Baked Beans / Linsen", price: 5.83 },
-                            { name: "Bio Tofu (2x)", price: 2.70 },
-                            { name: "Hummus 200g", price: 1.95 },
-                            { name: "Gnüsserbrot dunkel", price: 1.89 }
-                        ],
-                        "Snacks & Nüsse": [
-                            { name: "Bio-Medj Datteln", price: 4.29 },
-                            { name: "DAR-VIDA / Cracker", price: 3.94 },
-                            { name: "Nuss-Variation / Pistaz.", price: 6.98 },
-                            { name: "Cashew Kerne 200g", price: 2.85 }
-                        ],
-                        "Getränke": [
-                            { name: "Fair Trade Saft 1l (3x)", price: 5.97 }
-                        ],
-                        "Non-Food/Sonstiges": [
-                            { name: "ToPa / KuPa / Handcreme", price: 12.55 },
-                            { name: "Backpapierzuschnit", price: 1.29 },
-                            { name: "Tragtasche Jubila. (3x)", price: 2.97 }
-                        ]
-                    }
-                }
-            ]
-        };
+    <div class="card">
+        <h3 style="margin-top:0">Ausgaben nach Kategorie</h3>
+        <div class="chart-container">
+            <canvas id="barChart"></canvas>
+        </div>
+    </div>
 
-        const config = {
-            "Fleisch & Fisch": { color: "#ef4444", bg: "bg-red-100", text: "text-red-700" },
-            "Milch & Käse": { color: "#3b82f6", bg: "bg-blue-100", text: "text-blue-700" },
-            "Gemüse & Früchte": { color: "#10b981", bg: "bg-emerald-100", text: "text-emerald-700" },
-            "Vorrat & Konserven": { color: "#f59e0b", bg: "bg-amber-100", text: "text-amber-700" },
-            "Snacks & Nüsse": { color: "#8b5cf6", bg: "bg-purple-100", text: "text-purple-700" },
-            "Getränke": { color: "#06b6d4", bg: "bg-cyan-100", text: "text-cyan-700" },
-            "Non-Food/Sonstiges": { color: "#64748b", bg: "bg-slate-100", text: "text-slate-700" }
-        };
+    <div class="card">
+        <h3 style="margin-top:0">Details</h3>
+        <table id="categoryTable">
+            <thead>
+                <tr>
+                    <th>Kategorie</th>
+                    <th style="text-align:right">Betrag</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+</div>
 
-        function initDashboard() {
-            const current = data.receipts[0];
-            const clusterNames = Object.keys(current.clusters);
-            const clusterValues = clusterNames.map(name => 
-                current.clusters[name].reduce((sum, item) => sum + item.price, 0)
-            );
-            
-            // Stats update
-            document.getElementById('total-amount').innerText = `CHF ${current.total.toFixed(2)}`;
-            document.getElementById('item-count').innerText = "76 Artikel"; // Gemäss Quittung
+<script>
+    // Strukturierte Daten für zukünftige Erweiterbarkeit
+    const receiptData = {
+        date: "2026-01-21",
+        store: "Aldi Suisse",
+        total: 166.82,
+        currency: "CHF",
+        categories: [
+            { id: 'meat', label: 'Fleisch & Fisch', amount: 33.60, color: '#dc2626', badge: 'bg-meat' },
+            { id: 'dairy', label: 'Milch & Käse', amount: 26.65, color: '#0284c7', badge: 'bg-dairy' },
+            { id: 'veg', label: 'Gemüse & Früchte', amount: 25.10, color: '#16a34a', badge: 'bg-veg' },
+            { id: 'pantry', label: 'Vorrat & Konserven', amount: 38.35, color: '#d97706', badge: 'bg-pantry' },
+            { id: 'snacks', label: 'Snacks & Nüsse', amount: 16.78, color: '#9333ea', badge: 'bg-snacks' },
+            { id: 'drinks', label: 'Getränke', amount: 10.96, color: '#4f46e5', badge: 'bg-drinks' },
+            { id: 'nonfood', label: 'Non-Food/Sonstiges', amount: 15.38, color: '#475569', badge: 'bg-nonfood' }
+        ]
+    };
 
-            // Table update
-            const tableBody = document.getElementById('category-table-body');
-            clusterNames.forEach((name, index) => {
-                const val = clusterValues[index];
-                const percentage = ((val / current.total) * 100).toFixed(1);
-                const row = `
-                    <tr class="hover:bg-slate-50 transition-colors">
-                        <td class="px-6 py-4 flex items-center gap-3">
-                            <span class="w-3 h-3 rounded-full" style="background-color: ${config[name].color}"></span>
-                            <span class="badge ${config[name].bg} ${config[name].text}">${name}</span>
-                        </td>
-                        <td class="px-6 py-4 text-right font-medium text-slate-700">CHF ${val.toFixed(2)}</td>
-                        <td class="px-6 py-4 text-right text-slate-400 text-sm">${percentage}%</td>
-                    </tr>
-                `;
-                tableBody.innerHTML += row;
-            });
+    // Helfer für Prozentberechnung
+    const totalSum = receiptData.categories.reduce((acc, cat) => acc + cat.amount, 0);
 
-            // Charts
-            const chartStyles = {
-                plugins: { legend: { display: false } },
-                responsive: true,
-                maintainAspectRatio: false
-            };
+    // Tabelle befüllen
+    const tbody = document.querySelector('#categoryTable tbody');
+    receiptData.categories.sort((a, b) => b.amount - a.amount).forEach(cat => {
+        const row = `<tr>
+            <td><span class="badge ${cat.badge}">${cat.label}</span></td>
+            <td class="price">CHF ${cat.amount.toFixed(2)}</td>
+        </tr>`;
+        tbody.innerHTML += row;
+    });
 
-            new Chart(document.getElementById('doughnutChart'), {
-                type: 'doughnut',
-                data: {
-                    labels: clusterNames,
-                    datasets: [{
-                        data: clusterValues,
-                        backgroundColor: clusterNames.map(n => config[n].color),
-                        borderWidth: 0,
-                        hoverOffset: 10
-                    }]
-                },
-                options: { ...chartStyles, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } } } }
-            });
+    // Chart.js Default Config
+    Chart.defaults.font.family = "'Inter', sans-serif";
 
-            new Chart(document.getElementById('barChart'), {
-                type: 'bar',
-                data: {
-                    labels: clusterNames.map(n => n.split(' ')[0]),
-                    datasets: [{
-                        label: 'Ausgaben',
-                        data: clusterValues,
-                        backgroundColor: clusterNames.map(n => config[n].color),
-                        borderRadius: 8
-                    }]
-                },
-                options: chartStyles
-            });
+    // Doughnut Chart
+    new Chart(document.getElementById('doughnutChart'), {
+        type: 'doughnut',
+        data: {
+            labels: receiptData.categories.map(c => c.label),
+            datasets: [{
+                data: receiptData.categories.map(c => ((c.amount / totalSum) * 100).toFixed(1)),
+                backgroundColor: receiptData.categories.map(c => c.color),
+                borderWidth: 0,
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } }
+            }
         }
+    });
 
-        window.onload = initDashboard;
-    </script>
+    // Bar Chart
+    new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+            labels: receiptData.categories.map(c => c.label),
+            datasets: [{
+                label: 'CHF',
+                data: receiptData.categories.map(c => c.amount),
+                backgroundColor: receiptData.categories.map(c => c.color),
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, grid: { display: false } },
+                x: { grid: { display: false }, ticks: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+</script>
+
 </body>
 </html>
 
